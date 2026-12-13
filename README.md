@@ -80,7 +80,7 @@ You should see output indicating the download progress:
 ...
 10/10 downloaded
 Done. (4.1s)
-All images saved to .../images/honeybees_on_flowers/
+All images saved to .../images/honeybees_on_flowers
 ```
 
 The downloaded images will be available in the specified folder (e.g., `images/honeybees_on_flowers/`), ready for annotation, further processing, or direct use in training your models.
@@ -109,7 +109,7 @@ If Flickr returns a `500` or another API error, the script reports the Flickr er
 
 If the Flickr Scraper tool helps your research or work, please consider citing it using the following DOI:
 
-[![DOI](https://zenodo.org/badge/242235660.svg)](https://zenodo.org/badge/latestdoi/242235660)
+[![DOI](https://zenodo.org/badge/242235660.svg)](https://doi.org/10.5281/zenodo.3678806)
 
 ## 🤝 Contributing
 

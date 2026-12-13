@@ -1,7 +1,5 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, etc.) when working with code in this repository. CLAUDE.md is a symlink to this file.
-
 ## Core Principles (CRITICAL)
 
 **Less is more. The simplest solution is the best solution.** The action hierarchy for every change: **Delete > Replace > Add**.
@@ -29,37 +27,29 @@ After opening a PR:
 ## Commands
 
 ```bash
-# Dev install (CI adds --system; drop it inside a venv)
-uv pip install -r requirements.txt pytest ultralytics
-
-# Run all tests (hermetic — no network or Flickr credentials needed)
-pytest -q
-
-# Single file / single test
-pytest tests/test_flickr_scraper.py
+uv pip install -r requirements.txt pytest # CI also installs `ultralytics`; tests don't need it
+python -m compileall -q .                 # CI's first gate
+pytest -q                                 # hermetic: no network or Flickr credentials
 pytest tests/test_flickr_scraper.py::test_get_urls_uses_json_search_and_redacts_output -v
-
-# Byte-compile every file, as CI does before tests
-python -m compileall -q .
-
-# Run the scraper (needs Flickr API credentials)
-python flickr_scraper.py --search 'honeybees on flowers' --n 10 --download
+python flickr_scraper.py --search 'honeybees on flowers' --n 10 --download # live run, needs credentials
 ```
 
-- CI (`ci.yml`) runs on ubuntu-latest / Python 3.11, on push and PR to `main` plus a daily 08:00 UTC cron; its steps are the uv install, `compileall`, then `pytest -q`. README states Python 3.8+.
-- No local Ruff or pytest config exists — formatting is applied by Ultralytics Actions (`format.yml`), not a repo config file, so there is nothing to run locally beyond the bot.
+- CI (`ci.yml`): one job, `ubuntu-latest`, Python 3.11, plus a daily schedule. The README promises Python 3.8+, and the bot's Ruff runs with `--target-version py38`.
+- No `pyproject.toml` or in-repo Ruff/pytest config: a script repo, not a package. No `__version__`, no releases.
 
-## Architecture
+## Where to look
 
-Single-script scraper, not a package. `flickr_scraper.py` is the entry point: `resolve_credentials()` reads the API key/secret from `--key`/`--secret`, then the `FLICKR_API_KEY`/`FLICKR_API_SECRET` env vars, then the module-level `key`/`secret` constants; `get_urls()` calls the Flickr `photos.search` JSON API, keeps only photos exposing `url_o`, de-dupes URLs within a run, and (with `--download`) saves via `utils.general.download_uri` into `./images/<search>/`, with spaces in the search term replaced by underscores (e.g. `./images/honeybees_on_flowers/`).
-
-- `utils/general.py` — the shared helpers (`safe_filename_from_uri`, `download_uri`); this is the only module imported by both `flickr_scraper.py` and the tests.
-- `utils/` also holds standalone scripts run directly, never imported: `clean_images.py` (dedupe/resize a scraped folder; needs OpenCV, which is **not** in `requirements.txt`), `multithread_example.py`, and `flickr_scraper_noapi.py`.
-- `tests/conftest.py` puts the repo root on `sys.path`; tests monkeypatch `FlickrAPI` and `requests.get`, so the suite never hits the network or needs credentials.
+- CLI, credentials, search loop → `flickr_scraper.py` (`resolve_credentials()`: `--key`/`--secret`, then `FLICKR_API_KEY`/`FLICKR_API_SECRET`, then the module `key`/`secret` constants; `get_urls()`).
+- Download and filename sanitizing → `utils/general.py` (`download_uri`, `safe_filename_from_uri`), the only module imported by the scraper and tests.
+- Standalone scripts, run directly and never imported → `utils/clean_images.py` (needs OpenCV, which is not in `requirements.txt`), `utils/multithread_example.py`, `utils/flickr_scraper_noapi.py`.
+- Tests → `tests/test_flickr_scraper.py`; `tests/conftest.py` puts the repo root on `sys.path`.
 
 ## Conventions
 
-- Every Python file and workflow YAML starts with `# Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license` — Ultralytics Actions adds headers automatically; don't add or revert them manually.
-- Google-style docstrings; the Actions bot runs Ruff, docformatter, prettier (YAML/JSON/Markdown), and codespell on PRs, and its prettier output can differ from local — expect bot commits on the PR branch.
-- Keep tests self-contained: no live Flickr calls and no credentials; new tests should monkeypatch `FlickrAPI`/`requests` rather than reach the network.
-- No version string or release process — the repo ships as a script, not a PyPI package (README cites a Zenodo DOI for citation).
+- Google-style docstrings. Ultralytics Actions adds the `# Ultralytics 🚀 AGPL-3.0 License` header to new files and pushes Ruff/docformatter/Prettier/codespell fixes to PRs; don't add headers by hand.
+- Tests monkeypatch `FlickrAPI` and `requests.get`; never add live Flickr calls or credentials.
+
+## Pitfalls
+
+- `get_urls()` uses the `photos.search` parsed-JSON response directly (not `flickrapi.walk()`), keeps only photos with `url_o`, and never builds URLs from other metadata so secret-bearing fields stay out of paths and logs; the README documents both.
+- Downloads go to `./images/<search with spaces → _>/` under the current working directory, not the repo root.

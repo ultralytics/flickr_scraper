@@ -131,7 +131,7 @@ if __name__ == "__main__":
     # python utils/clean_images.py --dir ../coco128/images --mawh 1024 --tojpg --workers 8
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir", type=str, default="../images", help="image directory")
-    parser.add_argument("--maxwh", type=int, default=1920, help="resize to down to --max_wh if larger")
+    parser.add_argument("--maxwh", type=int, default=1920, help="resize down to --maxwh if larger")
     parser.add_argument("--remove", action="store_true", help="remove corrupted/duplicates")
     parser.add_argument("--tojpg", action="store_true", help="convert images to PIL JPG")
     parser.add_argument("--quality", type=int, default=95, help="JPG quality (0-100) if --tojpg")
